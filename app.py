@@ -2,7 +2,7 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import argparse, json, secrets, time
-from agent import TicketStore, SAMPLES, propose, normalize
+from agent import TicketStore, SAMPLES, propose, normalize, suspicious_request
 
 ROOT=Path(__file__).resolve().parent
 class Handler(BaseHTTPRequestHandler):
@@ -44,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(self.server.pending)>=100: raise ValueError("Too many pending proposals; restart the demo or wait.")
                 token=secrets.token_urlsafe(24)
                 self.server.pending[token]=(current,subject,body,ticket,mode)
-                self.respond(200,{"token":token,"ticket":ticket,"mode":mode})
+                self.respond(200,{"token":token,"ticket":ticket,"mode":mode,"route":"policy-review" if suspicious_request(subject,body) else mode})
             elif self.path=="/api/approve":
                 token=data.get("token")
                 if not isinstance(token,str): raise ValueError("Proposal token required.")
